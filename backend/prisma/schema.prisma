@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  transactions Transaction[]
+  budgets      Budget[]
+  summaries    MonthlySummary[]
+
+  @@index([createdAt])
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  occurredAt  DateTime
+  amount      Decimal  @db.Decimal(14, 2)
+  currency    String   @default("USD")
+  description String?
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, occurredAt])
+  @@index([userId, category, occurredAt])
+}
+
+model Budget {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  periodStart DateTime
+  periodEnd   DateTime
+  amount      Decimal  @db.Decimal(14, 2)
+  currency    String   @default("USD")
+  category    String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, periodStart, periodEnd])
+  @@index([userId, category, periodStart])
+}
+
+model MonthlySummary {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  year      Int
+  month     Int
+  currency  String   @default("USD")
+
+  incomeTotal   Decimal @db.Decimal(14, 2) @default(0)
+  expenseTotal  Decimal @db.Decimal(14, 2) @default(0)
+  netTotal      Decimal @db.Decimal(14, 2) @default(0)
+  txnCount      Int     @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, year, month, currency])
+  @@index([userId, year, month])
+  @@index([year, month])
+}
+
